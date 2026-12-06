@@ -1,4 +1,4 @@
-package bloom
+package sketches
 
 import (
 	"encoding/binary"
@@ -17,6 +17,10 @@ type Allowed interface {
 		float32 | float64
 }
 
+// Checks whether a item was is present or not
+// with guaranteed true negative but with some
+// chance of false positive rate, whose desired
+// value set by user
 type BloomFilter[K Allowed] struct {
 	// m bit array
 	m uint64
@@ -26,14 +30,9 @@ type BloomFilter[K Allowed] struct {
 	array []uint8
 }
 
-/*
-uint32_t reduce(uint32_t x, uint32_t N) {
-  return ((uint64_t) x * (uint64_t) N) >> 32 ;
-}
-*/
 // Initialize a new bloom filter for a data type with the number
 // of bits for the array and number of hash functions to be used.
-func NewBloomFilter[K Allowed](totalBits uint64, hashFunctions uint32) *BloomFilter[K] {
+func NewBloomFilterExplicit[K Allowed](totalBits uint64, hashFunctions uint32) *BloomFilter[K] {
 	bf := BloomFilter[K]{}
 	bf.m = totalBits
 	bf.k = hashFunctions
@@ -45,7 +44,7 @@ func NewBloomFilter[K Allowed](totalBits uint64, hashFunctions uint32) *BloomFil
 // Initialize a new bloom filter with respect to desired
 // false positive rate and number of unique elements to be inserted
 // fpr range: 0 to 1
-func NewBloomFilterFPR[K Allowed](fpr float64, expectedUniqueElements uint64) *BloomFilter[K] {
+func NewBloomFilter[K Allowed](fpr float64, expectedUniqueElements uint64) *BloomFilter[K] {
 	bf := BloomFilter[K]{}
 	bf.m = -uint64(float64(expectedUniqueElements) * (math.Log(fpr)) / (ln2 * ln2))
 	bf.k = uint32(float64(bf.m) * ln2 / float64(expectedUniqueElements))
@@ -129,4 +128,8 @@ func getHash[K Allowed](x K) (h1, h2 uint64) {
 		panic("Invalid Data Type")
 	}
 
+}
+
+func (bf *BloomFilter[K]) GetParams() (uint64, uint64, uint64) {
+	return uint64(bf.m), uint64(bf.k), uint64(len(bf.array))
 }

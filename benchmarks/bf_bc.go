@@ -1,20 +1,21 @@
-package main
+package benchmarks
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"math/rand/v2"
+	"runtime"
 
-	"github.com/hrujul15/sketching-algorithms/algorithms/bloom"
+	"github.com/hrujul15/sketching-algorithms/sketches"
 )
 
-func main() {
-	BloomBenchmark(0.01, 1e6, 0)
-}
-func BloomBenchmark(fpr float64, elements uint64, seed uint64) {
+var ln2 float64 = math.Log(2)
+
+func BloomBenchmark(fpr float64, seed uint64, elements uint64) {
 	r := rand.New(rand.NewPCG(seed, seed+1))
 	// comparison with hash map
-	bf := bloom.NewBloomFilterFPR[uint64](fpr, elements)
+	bf := sketches.NewBloomFilter[uint64](fpr, elements)
 	hashmap := make(map[uint64]bool, elements)
 	for i := range elements {
 		var num uint64
@@ -64,6 +65,16 @@ func BloomBenchmark(fpr float64, elements uint64, seed uint64) {
 	fmt.Println("EXPECTED FPR:", fpr)
 	fmt.Println("ACTUAL FPR:", actualFPR)
 	fmt.Println("THEORETICAL FPR:", theoreticalFPR)
-}
 
-var ln2 float64 = math.Log(2)
+	// comparing size of exact hashmap with bf
+	var m1, m2 runtime.MemStats
+	runtime.GC() // Run GC to get a clean baseline
+	runtime.ReadMemStats(&m1)
+	hmap := make(map[uint64]bool, elements)
+	maps.Copy(hmap, hashmap)
+	runtime.ReadMemStats(&m2)
+
+	fmt.Println("EXACT SIZE (in KB):", float64(m2.HeapAlloc-m1.HeapAlloc)/1024.0)
+	_, _, arrlen := bf.GetParams()
+	fmt.Println("BF SIZE (in KB):", float64(arrlen+12)/1024.0)
+}

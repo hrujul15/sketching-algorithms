@@ -10,7 +10,7 @@ import (
 	"github.com/hrujul15/sketching-algorithms/sketches"
 )
 
-func CountMinSketchBenchmark(eps, delta float64, seed uint64, elements uint64, uniqueElements uint64, s float64) {
+func CountMinSketchBenchmark(eps float64, seed uint64, elements uint64, uniqueElements uint64, s float64) {
 
 	// first run against ZIPF distribution (standard default)
 	arr := make([]uint64, uniqueElements)
@@ -33,7 +33,7 @@ func CountMinSketchBenchmark(eps, delta float64, seed uint64, elements uint64, u
 		cdf[i] = cdf[i-1] + 1.0/(harmonicNumber*math.Pow(float64(i)+1.0, s))
 	}
 
-	cms := sketches.NewCountMinSketch[uint64](eps, delta)
+	cms := sketches.NewCountMinSketch[uint64](eps)
 	for range elements {
 		rndnum := r.Float64()
 		idx, _ := slices.BinarySearch(cdf, rndnum)
@@ -93,7 +93,6 @@ func CountMinSketchBenchmark(eps, delta float64, seed uint64, elements uint64, u
 	fmt.Println("TOTAL ELEMENTS INSERTED:", elements)
 	fmt.Println("UNIQUE ELEMENTS:", uniqueElements)
 	fmt.Println("EPS:", eps)
-	fmt.Println("DELTA:", delta)
 	fmt.Println("ZIPF 's':", s)
 	fmt.Println("THRESHOLD (eps*N):", thres)
 	fmt.Println("	-- RESULTS --")

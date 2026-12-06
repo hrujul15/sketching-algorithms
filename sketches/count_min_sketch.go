@@ -17,33 +17,26 @@ type CountMinSketch[K Allowed] struct {
 }
 
 // Gets count of how many times the item appeared
-// with error of eps*N with confidence 1 - delta,
-// both eps and delta set by the user,
+// with error of eps*N, eps between (0.0, 1.0)
 // N is the total number of items in the stream.
 // Don't use if distribution is tail heavy, as the
 // error may exceed the actual count itself.
-func NewCountMinSketch[K Allowed](eps, delta float64) *CountMinSketch[K] {
-	eps += 1e-9
+func NewCountMinSketch[K Allowed](eps float64) *CountMinSketch[K] {
+	if eps <= 0.0 || eps >= 1.0 {
+		panic("Choose eps between (0.0, 1.0) only!")
+	}
+
 	cst := 1 - (0.5 / (math.E * math.E))
 	cms := CountMinSketch[K]{}
 
 	// For number of rows
-	cms.d = uint32(math.Ceil(math.Log(1 / (eps * cst))))
+	cms.d = max(uint32(math.Ceil(math.Log(1/(eps*cst)))), 1)
 
 	// For number of counters
 	baseline := max(uint32(math.Ceil(2*math.E/eps)), 4)
-	primes := make([]bool, baseline*2+1)
-	for i := 2; i < len(primes); i++ {
-		if primes[i] {
-			continue
-		}
-		for j := i * i; j < len(primes); j += i {
-			primes[j] = true
-		}
-	}
-	for i := baseline + 1; i < uint32(len(primes)); i++ {
-		if !primes[i] {
-			cms.w = i
+	for trials := uint64(baseline + 1); ; trials++ {
+		if isPrime(trials) {
+			cms.w = uint32(trials)
 			break
 		}
 	}
